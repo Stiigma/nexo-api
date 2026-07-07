@@ -14,8 +14,8 @@ import {
 import { PasswordHasher } from "./application/ports/password-hasher";
 import { SessionTokenSigner } from "./application/ports/session-token-signer";
 import { UserRepository } from "./application/ports/user-repository";
-import { InMemoryUserRepository } from "./infrastructure/repositories/in-memory-user.repository";
-import { createSeedUsersFromEnvironment } from "./infrastructure/seed/env-seed-users";
+import { PrismaService } from "../../common/prisma/prisma.service";
+import { PrismaUserRepository } from "./infrastructure/repositories/prisma-user.repository";
 import { BcryptPasswordHasher } from "./infrastructure/security/bcrypt-password-hasher";
 import { JwtSessionTokenSigner } from "./infrastructure/security/jwt-session-token-signer";
 import { JwtAccessStrategy } from "./interface/http/guards/jwt-cookie.strategy";
@@ -55,7 +55,8 @@ function resolveRefreshTokenTtlSeconds(): number {
     },
     {
       provide: USER_REPOSITORY,
-      useFactory: () => new InMemoryUserRepository(createSeedUsersFromEnvironment())
+      useFactory: (prisma: PrismaService) => new PrismaUserRepository(prisma as any),
+      inject: [PrismaService]
     },
     {
       provide: REFRESH_JWT_SERVICE,

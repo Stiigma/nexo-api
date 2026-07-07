@@ -1,3 +1,4 @@
+import "dotenv/config";
 import "reflect-metadata";
 import { NestFactory } from "@nestjs/core";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
@@ -7,6 +8,13 @@ import { AppModule } from "./app.module";
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+
+  app.enableCors({
+    origin: process.env.CORS_ORIGIN ?? "http://localhost:5173",
+    credentials: true,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"]
+  });
 
   app.use(cookieParser());
 
@@ -25,8 +33,8 @@ async function bootstrap() {
   app.use(
     "/api/v1/docs",
     apiReference({
-      spec: { content: document }
-    })
+      spec: { content: document },
+    }),
   );
 
   const port = Number(process.env.PORT ?? "3000");

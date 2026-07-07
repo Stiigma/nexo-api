@@ -21,3 +21,39 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 }
+
+// ── Catalog: Clothing ────────────────────────────────────────────
+// Source: Shopify Product Taxonomy (MIT), curated for 18–30 target.
+// Section = top-level group (Activewear, Tops, Pants, Shoes...).
+// Type   = leaf classification (Joggers, Hoodies, Sneakers...).
+
+model ClothingSection {
+  id           String         @id @default(uuid())
+  nameEn       String         @unique
+  nameEs       String
+  displayOrder Int            @default(0)
+  active       Boolean        @default(true)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  types        ClothingType[]
+
+  @@map("clothing_sections")
+}
+
+model ClothingType {
+  id           String          @id @default(uuid())
+  sectionId    String
+  nameEn       String
+  nameEs       String
+  displayOrder Int             @default(0)
+  active       Boolean         @default(true)
+  metadata     Json            @default("{}")
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  section      ClothingSection @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+
+  @@unique([sectionId, nameEn])
+  @@map("clothing_types")
+}

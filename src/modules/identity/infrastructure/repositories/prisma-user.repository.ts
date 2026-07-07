@@ -17,6 +17,9 @@ interface PrismaIdentityClient {
     findUnique(args: {
       where: { id: string } | { email: string };
     }): Promise<PrismaUserRecord | null>;
+    findMany(args?: {
+      where?: { isActive?: boolean };
+    }): Promise<PrismaUserRecord[]>;
   };
 }
 
@@ -37,6 +40,11 @@ export class PrismaUserRepository implements UserRepository {
     });
 
     return user ? this.toDomain(user) : null;
+  }
+
+  async dump(): Promise<User[]> {
+    const users = await this.prisma.user.findMany();
+    return users.map((u) => this.toDomain(u));
   }
 
   private toDomain(user: PrismaUserRecord): User {
