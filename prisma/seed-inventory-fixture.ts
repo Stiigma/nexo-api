@@ -305,7 +305,21 @@ async function seed() {
       });
 
       if (existingPhoto) {
-        console.log(`    📸 photo already linked: ${existingPhoto.path}`);
+        // Update existing photo path to full URL if it still has a relative path
+        if (existingPhoto.path.startsWith("http")) {
+          console.log(`    📸 photo already has URL: ${existingPhoto.path.substring(0, 80)}...`);
+        } else {
+          try {
+            const freshUrl = await storage.getUrl(existingPhoto.path);
+            await prisma.itemPhoto.update({
+              where: { id: existingPhoto.id },
+              data: { path: freshUrl },
+            });
+            console.log(`    📸 path updated → ${freshUrl.substring(0, 80)}...`);
+          } catch (err) {
+            console.warn(`    ⚠ could not refresh URL for ${existingPhoto.path}: ${(err as Error).message}`);
+          }
+        }
         photosExisting++;
       } else {
         try {
@@ -318,14 +332,13 @@ async function seed() {
           await prisma.itemPhoto.create({
             data: {
               itemId: item.id,
-              path: storedFile.path,
+              path: storedFile.url,
               isMain: true,
               displayOrder: 0,
             },
           });
 
-          console.log(`    📸 uploaded → ${storedFile.path}`);
-          console.log(`       URL: ${storedFile.url.substring(0, 80)}...`);
+          console.log(`    📸 uploaded → ${storedFile.url.substring(0, 80)}...`);
           photosUploaded++;
         } catch (err) {
           console.error(`    ❌ upload failed: ${(err as Error).message}`);
