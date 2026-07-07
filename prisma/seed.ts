@@ -61,6 +61,22 @@ async function seed() {
     );
   }
 
+  // ── Usuarios de test (para e2e) ──────────────────────────
+  const testUsers = [
+    { email: "admin@nexo.test", password: "admin-password", role: "ADMIN" as const },
+    { email: "operator@nexo.test", password: "operator-password", role: "OPERATOR" as const },
+  ];
+
+  for (const tu of testUsers) {
+    const ph = await bcrypt.hash(tu.password, BCRYPT_ROUNDS);
+    await prisma.user.upsert({
+      where: { email: tu.email },
+      update: { passwordHash: ph, role: tu.role },
+      create: { email: tu.email, passwordHash: ph, role: tu.role },
+    });
+    console.log(`[seed] Usuario de test ${tu.role}: ${tu.email}`);
+  }
+
   await prisma.$disconnect();
   console.log("[seed] Completado.");
 }

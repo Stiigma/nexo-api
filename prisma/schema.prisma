@@ -57,3 +57,212 @@ model ClothingType {
   @@unique([sectionId, nameEn])
   @@map("clothing_types")
 }
+
+// ── Catalog: Simple entities (generic CRUD) ──────────────────────
+// Each simple catalog entity shares: id, name (unique), active,
+// displayOrder, metadata (JSONB), createdAt, updatedAt.
+// Store, Color, and Brand add extra fields.
+
+model Store {
+  id             String     @id @default(uuid())
+  name           String     @unique
+  address        String?
+  city           String?
+  state          String?
+  defaultTaxRate Decimal    @default(0.0875) @db.Decimal(5, 4)
+  active         Boolean    @default(true)
+  displayOrder   Int        @default(0)
+  metadata       Json       @default("{}")
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  purchases  Purchase[]
+
+  @@map("stores")
+}
+
+model Brand {
+  id           String   @id @default(uuid())
+  name         String   @unique
+  active       Boolean  @default(true)
+  displayOrder Int      @default(0)
+  metadata     Json     @default("{}")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  items  Item[]
+
+  @@map("brands")
+}
+
+model Category {
+  id           String   @id @default(uuid())
+  name         String   @unique
+  active       Boolean  @default(true)
+  displayOrder Int      @default(0)
+  metadata     Json     @default("{}")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  items  Item[]
+
+  @@map("categories")
+}
+
+model Size {
+  id           String   @id @default(uuid())
+  name         String   @unique
+  active       Boolean  @default(true)
+  displayOrder Int      @default(0)
+  metadata     Json     @default("{}")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  items  Item[]
+
+  @@map("sizes")
+}
+
+model Condition {
+  id           String   @id @default(uuid())
+  name         String   @unique
+  active       Boolean  @default(true)
+  displayOrder Int      @default(0)
+  metadata     Json     @default("{}")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  items  Item[]
+
+  @@map("conditions")
+}
+
+model Color {
+  id           String   @id @default(uuid())
+  name         String   @unique
+  hex          String
+  active       Boolean  @default(true)
+  displayOrder Int      @default(0)
+  metadata     Json     @default("{}")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  items  Item[]
+
+  @@map("colors")
+}
+
+model PaymentMethod {
+  id           String   @id @default(uuid())
+  name         String   @unique
+  active       Boolean  @default(true)
+  displayOrder Int      @default(0)
+  metadata     Json     @default("{}")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("payment_methods")
+}
+
+model ExpenseType {
+  id           String   @id @default(uuid())
+  name         String   @unique
+  active       Boolean  @default(true)
+  displayOrder Int      @default(0)
+  metadata     Json     @default("{}")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("expense_types")
+}
+
+model DifferenceReason {
+  id           String   @id @default(uuid())
+  name         String   @unique
+  active       Boolean  @default(true)
+  displayOrder Int      @default(0)
+  metadata     Json     @default("{}")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("difference_reasons")
+}
+
+// ── Inventory: Purchases (shopping trips) ───────────────────────────
+// Agrupa artículos comprados en un mismo viaje/tienda.
+// Tracking opcional — un Item puede existir sin purchaseId.
+
+model Purchase {
+  id        String   @id @default(uuid())
+  tripDate  DateTime @default(now())
+  storeId   String?
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  store  Store?  @relation(fields: [storeId], references: [id], onDelete: SetNull)
+  items  Item[]
+
+  @@map("purchases")
+}
+
+// ── Inventory: Items (artículos de inventario) ──────────────────────
+// Cada artículo físico es único. Referencia catálogos via FK.
+// Si productName es null, se deriva de brand + category en aplicación.
+
+enum ItemStatus {
+  ACQUIRED_STOCK
+  AVAILABLE
+  RESERVED
+  SOLD
+  RETURNED
+}
+
+model Item {
+  id              String     @id @default(uuid())
+  internalCode    String     @unique
+  productName     String?
+  brandId         String
+  categoryId      String
+  conditionId     String
+  sizeId          String?
+  colorId         String?
+  purchaseId      String?
+  status          ItemStatus @default(ACQUIRED_STOCK)
+  physicalLocation String?
+  costCurrency    String     @default("USD")
+  costAmount      Decimal    @db.Decimal(12, 2)
+  costMxnEq       Decimal?   @db.Decimal(12, 2)
+  exchangeRate    Decimal?   @db.Decimal(10, 4)
+  targetPriceMxn  Decimal?   @db.Decimal(12, 2)
+  minPriceMxn     Decimal?   @db.Decimal(12, 2)
+  notes           String?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  brand     Brand      @relation(fields: [brandId], references: [id])
+  category  Category   @relation(fields: [categoryId], references: [id])
+  condition Condition  @relation(fields: [conditionId], references: [id])
+  size      Size?      @relation(fields: [sizeId], references: [id])
+  color     Color?     @relation(fields: [colorId], references: [id])
+  purchase  Purchase?  @relation(fields: [purchaseId], references: [id], onDelete: SetNull)
+  photos    ItemPhoto[]
+
+  @@map("items")
+}
+
+// ── Inventory: Item Photos ──────────────────────────────────────────
+// Un artículo puede tener N fotos (principal, etiquetas, defectos...).
+
+model ItemPhoto {
+  id           String  @id @default(uuid())
+  itemId       String
+  path         String
+  isMain       Boolean @default(false)
+  displayOrder Int     @default(0)
+  createdAt    DateTime @default(now())
+
+  item Item @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@map("item_photos")
+}
