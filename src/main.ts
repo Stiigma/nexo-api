@@ -1,0 +1,29 @@
+import "reflect-metadata";
+import { NestFactory } from "@nestjs/core";
+import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
+import cookieParser from "cookie-parser";
+import { AppModule } from "./app.module";
+
+async function bootstrap() {
+  const app = await NestFactory.create(AppModule);
+
+  app.use(cookieParser());
+
+  app.setGlobalPrefix("api/v1");
+
+  const openApiConfig = new DocumentBuilder()
+    .setTitle("Nexo API")
+    .setDescription("Nexo v1 internal operations API.")
+    .setVersion("1.0")
+    .addBearerAuth()
+    .addCookieAuth("nexo_access_token")
+    .build();
+
+  const document = SwaggerModule.createDocument(app, openApiConfig);
+  SwaggerModule.setup("api/v1/docs", app, document);
+
+  const port = Number(process.env.PORT ?? "3000");
+  await app.listen(port);
+}
+
+void bootstrap();
