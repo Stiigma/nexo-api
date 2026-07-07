@@ -53,3 +53,4 @@ Generate local placeholder password hashes with:
 ```sh
 npm run auth:hash-password -- "replace-with-local-password"
 ```
+# backend
